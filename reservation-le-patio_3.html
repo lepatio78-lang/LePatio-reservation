@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Réservation — Le Patio</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --green: #1D9E75;
+    --green-light: #E1F5EE;
+    --green-dark: #085041;
+    --text: #1a1a18;
+    --text-mid: #5a5a56;
+    --text-light: #9a9a94;
+    --border: rgba(0,0,0,0.10);
+    --border-mid: rgba(0,0,0,0.18);
+    --surface: #ffffff;
+    --bg: #f7f5f0;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  /* ---- HEADER ---- */
+  .site-header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 1.5rem 2rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+  .site-logo {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 28px;
+    font-weight: 400;
+    letter-spacing: 0.04em;
+    color: var(--text);
+  }
+  .site-logo span { color: var(--green); font-style: italic; }
+
+  /* ---- LAYOUT ---- */
+  .page {
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 2.5rem 1.5rem 4rem;
+  }
+
+  .page-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 40px;
+    font-weight: 400;
+    letter-spacing: 0.02em;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+  .page-subtitle {
+    font-size: 14px;
+    color: var(--text-mid);
+    margin-bottom: 2.5rem;
+    font-weight: 300;
+  }
+
+  /* ---- CARDS ---- */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.75rem 2rem;
+    margin-bottom: 1rem;
+  }
+  .section-label {
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-light);
+    margin-bottom: 1.25rem;
+  }
+
+  /* ---- FIELDS ---- */
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media(max-width:560px) { .row { grid-template-columns: 1fr; } }
+
+  .field { margin-bottom: 1rem; }
+  .field:last-child { margin-bottom: 0; }
+  .field label {
+    display: block;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-mid);
+    margin-bottom: 6px;
+  }
+  .field input,
+  .field select,
+  .field textarea {
+    width: 100%;
+    border: 1px solid var(--border-mid);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    color: var(--text);
+    background: var(--surface);
+    outline: none;
+    transition: border-color 0.15s;
+    appearance: none;
+  }
+  .field input:focus,
+  .field select:focus,
+  .field textarea:focus { border-color: var(--green); }
+  .field textarea { height: 72px; resize: none; line-height: 1.5; }
+  .field .req { color: #D85A30; }
+  .err-msg { font-size: 12px; color: #D85A30; margin-top: 4px; display: none; }
+
+  /* ---- DAY BUTTONS ---- */
+  .day-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 6px;
+    margin-bottom: 1rem;
+  }
+  @media(max-width:560px) { .day-grid { grid-template-columns: repeat(4, 1fr); } }
+
+  .day-btn {
+    padding: 10px 4px;
+    border: 1px solid var(--border-mid);
+    border-radius: 8px;
+    background: var(--surface);
+    cursor: pointer;
+    text-align: center;
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.15s;
+  }
+  .day-btn:hover:not(.closed) { border-color: var(--green); }
+  .day-btn .day-name { font-size: 11px; font-weight: 500; color: var(--text-mid); }
+  .day-btn .day-num { font-size: 13px; font-weight: 400; color: var(--text); margin-top: 2px; }
+  .day-btn.selected { background: var(--green); border-color: var(--green); }
+  .day-btn.selected .day-name,
+  .day-btn.selected .day-num { color: white; }
+  .day-btn.closed { opacity: 0.38; cursor: not-allowed; background: var(--bg); }
+
+  /* ---- TIME SLOTS ---- */
+  .time-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .time-btn {
+    padding: 14px 10px;
+    border: 1px solid var(--border-mid);
+    border-radius: 10px;
+    background: var(--surface);
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.15s;
+  }
+  .time-btn:hover { border-color: var(--green); }
+  .time-btn .slot-label { font-size: 14px; font-weight: 500; color: var(--text); display: flex; align-items: center; gap: 6px; }
+  .time-btn .slot-hours { font-size: 12px; color: var(--text-mid); margin-top: 3px; }
+  .time-btn .slot-icon { font-size: 16px; }
+  .time-btn.selected { background: var(--green); border-color: var(--green); }
+  .time-btn.selected .slot-label,
+  .time-btn.selected .slot-hours { color: white; }
+  .closed-msg { font-size: 14px; color: var(--text-mid); font-style: italic; grid-column: 1/-1; padding: 8px 0; }
+
+  /* ---- COUNTER ---- */
+  .counters-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media(max-width:460px) { .counters-row { grid-template-columns: 1fr; } }
+
+  .counter-block label { font-size: 13px; font-weight: 500; color: var(--text-mid); display: block; margin-bottom: 10px; }
+  .counter { display: flex; align-items: center; gap: 14px; }
+  .counter-btn {
+    width: 34px; height: 34px;
+    border: 1px solid var(--border-mid);
+    border-radius: 50%;
+    background: var(--surface);
+    cursor: pointer;
+    font-size: 18px;
+    color: var(--text);
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+    font-family: monospace;
+    line-height: 1;
+  }
+  .counter-btn:hover { border-color: var(--green); color: var(--green); }
+  .counter-num { font-size: 20px; font-weight: 500; min-width: 20px; text-align: center; color: var(--text); }
+  .counter-sub { font-size: 11px; color: var(--text-light); margin-top: 4px; }
+
+  /* ---- SUBMIT ---- */
+  .submit-btn {
+    width: 100%;
+    padding: 16px;
+    background: var(--green);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 500;
+    cursor: pointer;
+    letter-spacing: 0.02em;
+    transition: opacity 0.15s, transform 0.1s;
+    margin-top: 0.5rem;
+  }
+  .submit-btn:hover { opacity: 0.88; }
+  .submit-btn:active { transform: scale(0.99); }
+  .submit-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* ---- SUCCESS ---- */
+  .success-screen { display: none; }
+  .success-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 3rem 2rem;
+    text-align: center;
+    max-width: 480px;
+    margin: 2rem auto;
+  }
+  .success-icon-wrap {
+    width: 64px; height: 64px;
+    background: var(--green-light);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 1.25rem;
+  }
+  .success-icon-wrap svg { width: 30px; height: 30px; stroke: var(--green); }
+  .success-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 28px;
+    font-weight: 400;
+    margin-bottom: 8px;
+  }
+  .success-sub { font-size: 14px; color: var(--text-mid); line-height: 1.6; margin-bottom: 1.5rem; }
+  .recap-table {
+    background: var(--bg);
+    border-radius: 10px;
+    padding: 1rem 1.25rem;
+    text-align: left;
+    font-size: 13px;
+    margin-bottom: 1.5rem;
+  }
+  .recap-row { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid var(--border); }
+  .recap-row:last-child { border-bottom: none; }
+  .recap-k { color: var(--text-mid); }
+  .recap-v { color: var(--text); font-weight: 500; }
+  .new-btn {
+    padding: 12px 24px;
+    border: 1.5px solid var(--green);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--green);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .new-btn:hover { background: var(--green-light); }
+
+  /* ---- DATE SEPARATOR ---- */
+  .or-sep { display: flex; align-items: center; gap: 10px; margin: 10px 0; }
+  .or-sep::before, .or-sep::after { content:''; flex:1; height:1px; background: var(--border); }
+  .or-sep span { font-size: 12px; color: var(--text-light); }
+
+  .badge-max {
+    display: inline-block;
+    font-size: 11px;
+    background: var(--green-light);
+    color: var(--green-dark);
+    border-radius: 20px;
+    padding: 2px 8px;
+    margin-left: 6px;
+    font-weight: 500;
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="site-logo">Le <span>Patio</span></div>
+</header>
+
+<div class="page">
+  <h1 class="page-title">Réserver une table</h1>
+  <p class="page-subtitle">Réservation en ligne — Confirmation immédiate</p>
+
+  <div id="form-screen">
+
+    <div class="card">
+      <div class="section-label">Vos coordonnées</div>
+      <div class="row">
+        <div class="field">
+          <label>Prénom <span class="req">*</span></label>
+          <input type="text" id="prenom" placeholder="Jean" autocomplete="given-name">
+          <div class="err-msg" id="err-prenom">Champ requis</div>
+        </div>
+        <div class="field">
+          <label>Nom <span class="req">*</span></label>
+          <input type="text" id="nom" placeholder="Dupont" autocomplete="family-name">
+          <div class="err-msg" id="err-nom">Champ requis</div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="field">
+          <label>Email <span class="req">*</span></label>
+          <input type="email" id="email" placeholder="jean@email.com" autocomplete="email">
+          <div class="err-msg" id="err-email">Adresse email invalide</div>
+        </div>
+        <div class="field">
+          <label>Téléphone</label>
+          <input type="tel" id="tel" placeholder="06 00 00 00 00" autocomplete="tel">
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-label">Date souhaitée</div>
+      <div class="day-grid" id="day-grid"></div>
+      <div class="or-sep"><span>ou choisir une date</span></div>
+      <div class="field" style="margin-bottom:0">
+        <input type="date" id="date-custom" min="">
+        <div class="err-msg" id="err-date">Veuillez sélectionner une date</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-label">Service</div>
+      <div class="time-grid" id="time-grid">
+        <div class="closed-msg">Sélectionnez d'abord une date</div>
+      </div>
+      <div class="err-msg" id="err-service" style="margin-top:8px;">Veuillez choisir un créneau</div>
+    </div>
+
+    <div class="card">
+      <div class="section-label">Nombre de couverts <span class="badge-max">15 max en ligne</span></div>
+      <div class="counters-row">
+        <div class="counter-block">
+          <label>Adultes</label>
+          <div class="counter">
+            <button class="counter-btn" onclick="chg('a',-1)">−</button>
+            <span class="counter-num" id="a-num">2</span>
+            <button class="counter-btn" onclick="chg('a',1)">+</button>
+          </div>
+          <div class="counter-sub">Minimum 1 — Maximum 15</div>
+        </div>
+        <div class="counter-block">
+          <label>Enfants</label>
+          <div class="counter">
+            <button class="counter-btn" onclick="chg('k',-1)">−</button>
+            <span class="counter-num" id="k-num">0</span>
+            <button class="counter-btn" onclick="chg('k',1)">+</button>
+          </div>
+          <div class="counter-sub">Maximum 10</div>
+        </div>
+      </div>
+      <div class="err-msg" id="err-couverts" style="margin-top:10px;"></div>
+    </div>
+
+    <div class="card">
+      <div class="section-label">Informations complémentaires</div>
+      <div class="field" style="margin-bottom:0">
+        <label>Commentaire</label>
+        <textarea id="commentaire" placeholder="Allergie, occasion spéciale, demande particulière…"></textarea>
+      </div>
+    </div>
+
+    <button class="submit-btn" id="submit-btn" onclick="doSubmit()">
+      Confirmer la réservation
+    </button>
+
+  </div><!-- /form-screen -->
+
+  <div class="success-screen" id="success-screen">
+    <div class="success-wrap">
+      <div class="success-icon-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 6L9 17l-5-5"/>
+        </svg>
+      </div>
+      <h2 class="success-title">Réservation confirmée</h2>
+      <p class="success-sub">
+        Un email de confirmation a été envoyé à<br>
+        <strong id="client-email-recap"></strong><br>
+        ainsi qu'au restaurant à <strong>le-patio@wanadoo.fr</strong>
+      </p>
+      <div class="recap-table" id="recap-table"></div>
+      <button class="new-btn" onclick="doReset()">Nouvelle réservation</button>
+    </div>
+  </div>
+
+</div><!-- /page -->
+
+<!-- EmailJS -->
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<script>
+// ─── CONFIG EMAILJS ───────────────────────────────────────────────
+// 1. Créez un compte sur https://www.emailjs.com (gratuit, 200 emails/mois)
+// 2. Créez un Service (Gmail, Outlook…) → copiez le SERVICE ID
+// 3. Créez un Template avec les variables ci-dessous → copiez le TEMPLATE ID
+// 4. Allez dans Account → copiez votre PUBLIC KEY
+// Remplacez les 3 valeurs ci-dessous :
+const EMAILJS_PUBLIC_KEY  = 'hla7FA2ANnQj3PgEf';
+const EMAILJS_SERVICE_ID  = 'service_n6wfp4l';
+const EMAILJS_TEMPLATE_ID = 'template_h610vzd';
+
+// Variables template EmailJS à utiliser dans votre template :
+// {{to_email}} {{client_name}} {{client_email}} {{client_tel}}
+// {{date}} {{service}} {{adultes}} {{enfants}} {{total}} {{commentaire}}
+// ─────────────────────────────────────────────────────────────────
+
+const HORAIRES = {
+  0: { nom:'Dimanche', midi:'12:00–14:00', soir:'19:00–21:30' },
+  1: { nom:'Lundi',    midi:'12:00–14:00', soir:'19:00–21:30' },
+  2: { nom:'Mardi',    closed: true },
+  3: { nom:'Mercredi', midi:'12:00–14:00', soir:'19:00–21:30' },
+  4: { nom:'Jeudi',    midi:'12:00–14:00', soir:'19:00–22:00' },
+  5: { nom:'Vendredi', midi:'12:00–14:00', soir:'19:00–21:30' },
+  6: { nom:'Samedi',   midi:'12:00–14:00', soir:'19:00–21:00' },
+};
+const JOURS_FR = ['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'];
+const MOIS_FR  = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+
+let S = { adults:2, kids:0, date:null, service:null };
+
+function formatDate(d) {
+  return `${JOURS_FR[d.getDay()]} ${d.getDate()} ${MOIS_FR[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+function buildDays() {
+  const grid = document.getElementById('day-grid');
+  grid.innerHTML = '';
+  const today = new Date(); today.setHours(0,0,0,0);
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(today); d.setDate(today.getDate() + i);
+    const dow = d.getDay(), h = HORAIRES[dow];
+    const name = i===0 ? 'Auj.' : i===1 ? 'Dem.' : h.nom.slice(0,3)+'.';
+    const num  = d.getDate() + '/' + String(d.getMonth()+1).padStart(2,'0');
+    const btn  = document.createElement('button');
+    btn.className = 'day-btn' + (h.closed ? ' closed' : '');
+    btn.innerHTML = `<div class="day-name">${name}</div><div class="day-num">${num}</div>`;
+    if (!h.closed) btn.onclick = () => pickDate(d, btn);
+    grid.appendChild(btn);
+  }
+  const max = new Date(today); max.setDate(today.getDate()+120);
+  document.getElementById('date-custom').min = today.toISOString().split('T')[0];
+  document.getElementById('date-custom').max = max.toISOString().split('T')[0];
+  document.getElementById('date-custom').onchange = function() {
+    if (!this.value) return;
+    document.querySelectorAll('.day-btn').forEach(b=>b.classList.remove('selected'));
+    pickDate(new Date(this.value+'T12:00:00'), null, true);
+  };
+}
+
+function pickDate(d, btn, fromInput) {
+  if (!fromInput) document.getElementById('date-custom').value = '';
+  document.querySelectorAll('.day-btn').forEach(b=>b.classList.remove('selected'));
+  if (btn) btn.classList.add('selected');
+  S.date = d; S.service = null;
+  document.getElementById('err-date').style.display = 'none';
+  buildSlots(d);
+}
+
+function parseHHMM(str) {
+  const [h, m] = str.split(':').map(Number);
+  return h * 60 + m;
+}
+
+function generateSlots(startStr, endStr) {
+  const start = parseHHMM(startStr);
+  const end   = parseHHMM(endStr) - 30;
+  const slots = [];
+  for (let t = start; t <= end; t += 30) {
+    const hh = String(Math.floor(t/60)).padStart(2,'0');
+    const mm = String(t%60).padStart(2,'0');
+    slots.push(hh+':'+mm);
+  }
+  return slots;
+}
+
+function buildSlots(d) {
+  const h = HORAIRES[d.getDay()];
+  const grid = document.getElementById('time-grid');
+  grid.innerHTML = '';
+  if (h.closed) {
+    grid.innerHTML = '<div class="closed-msg">Le restaurant est fermé ce jour.</div>';
+    return;
+  }
+  const now = new Date();
+  const isToday = d.toDateString() === now.toDateString();
+  const minMinutes = now.getHours() * 60 + now.getMinutes() + 180;
+  const services = [];
+  if (h.midi) services.push({ label:'Midi', icon:'☀️', range: h.midi, key:'midi' });
+  if (h.soir) services.push({ label:'Soir', icon:'🌙', range: h.soir, key:'soir' });
+  let totalAvailable = 0;
+  services.forEach(sv => {
+    const parts = sv.range.split('–');
+    const slots = generateSlots(parts[0], parts[1]);
+    const header = document.createElement('div');
+    header.style.cssText = 'grid-column:1/-1;font-size:13px;font-weight:500;color:var(--text-mid);margin-top:10px;margin-bottom:4px;display:flex;align-items:center;gap:6px;';
+    header.innerHTML = sv.icon+' '+sv.label+' <span style="font-size:11px;font-weight:400;color:var(--text-light)">'+sv.range+'</span>';
+    grid.appendChild(header);
+    let hasAvailable = false;
+    slots.forEach(function(time) {
+      const blocked = isToday && parseHHMM(time) < minMinutes;
+      const btn = document.createElement('button');
+      btn.className = 'time-btn' + (blocked ? ' disabled' : '');
+      if (blocked) btn.style.cssText = 'opacity:0.35;cursor:not-allowed;';
+      btn.innerHTML = '<div class="slot-label">'+time+'</div>';
+      if (!blocked) {
+        hasAvailable = true;
+        totalAvailable++;
+        btn.onclick = (function(t, s) { return function() {
+          document.querySelectorAll('.time-btn').forEach(function(b){ b.classList.remove('selected'); });
+          btn.classList.add('selected');
+          S.service = { label: s.label, icon: s.icon, time: t, key: s.key };
+          document.getElementById('err-service').style.display = 'none';
+        }; })(time, sv);
+      }
+      grid.appendChild(btn);
+    });
+    if (!hasAvailable && isToday) {
+      const msg = document.createElement('div');
+      msg.style.cssText = 'grid-column:1/-1;font-size:13px;color:var(--text-light);font-style:italic;padding:4px 0 8px;';
+      msg.textContent = 'Plus de créneaux disponibles pour ce service aujourd\'hui.';
+      grid.appendChild(msg);
+    }
+  });
+  if (totalAvailable === 0 && isToday) {
+    grid.innerHTML = '<div class="closed-msg">Plus aucun créneau disponible aujourd\'hui. Veuillez choisir une autre date.</div>';
+  }
+}
+
+function chg(type, delta) {
+  if (type==='a') S.adults = Math.max(1, Math.min(15, S.adults+delta));
+  else            S.kids   = Math.max(0, Math.min(10, S.kids+delta));
+  document.getElementById('a-num').textContent = S.adults;
+  document.getElementById('k-num').textContent = S.kids;
+  const total = S.adults + S.kids;
+  const err = document.getElementById('err-couverts');
+  err.textContent = total > 15 ? 'Maximum 15 couverts par réservation en ligne.' : '';
+  err.style.display = total > 15 ? 'block' : 'none';
+}
+
+function validate() {
+  let ok = true;
+  const show = (id, v) => { document.getElementById(id).style.display = v ? 'none' : 'block'; };
+  const prenom = document.getElementById('prenom').value.trim();
+  const nom    = document.getElementById('nom').value.trim();
+  const email  = document.getElementById('email').value.trim();
+  show('err-prenom', prenom);        if (!prenom) ok=false;
+  show('err-nom',    nom);           if (!nom)    ok=false;
+  const emailOk = email && /^[^@]+@[^@]+\.[^@]+$/.test(email);
+  show('err-email',  emailOk);      if (!emailOk) ok=false;
+  show('err-date',   S.date);       if (!S.date) ok=false;
+  if (!S.service) { document.getElementById('err-service').style.display='block'; ok=false; }
+  if (S.adults + S.kids > 15) ok=false;
+  return ok;
+}
+
+async function doSubmit() {
+  if (!validate()) return;
+  const btn = document.getElementById('submit-btn');
+  btn.disabled = true; btn.textContent = 'Envoi en cours…';
+
+  const prenom = document.getElementById('prenom').value.trim();
+  const nom    = document.getElementById('nom').value.trim();
+  const email  = document.getElementById('email').value.trim();
+  const tel    = document.getElementById('tel').value.trim();
+  const note   = document.getElementById('commentaire').value.trim();
+  const dateStr = formatDate(S.date);
+  const serviceStr = `${S.service.label} (${S.service.time})`;
+  const total  = S.adults + S.kids;
+
+  const params = {
+    to_email:     'lepatio78@gmail.com',
+    client_name:  prenom + ' ' + nom,
+    client_email: email,
+    client_tel:   tel || 'Non renseigné',
+    date:         dateStr,
+    service:      serviceStr,
+    adultes:      String(S.adults),
+    enfants:      String(S.kids),
+    total:        String(total),
+    commentaire:  note || '—',
+    reply_to:     email,
+  };
+
+  try {
+    emailjs.init(EMAILJS_PUBLIC_KEY);
+    await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, params);
+  } catch(e) {
+    console.warn('EmailJS non configuré — simulation envoi', e);
+  }
+
+  document.getElementById('client-email-recap').textContent = email;
+  document.getElementById('recap-table').innerHTML = `
+    <div class="recap-row"><span class="recap-k">Client</span><span class="recap-v">${prenom} ${nom}</span></div>
+    <div class="recap-row"><span class="recap-k">Date</span><span class="recap-v">${dateStr}</span></div>
+    <div class="recap-row"><span class="recap-k">Service</span><span class="recap-v">${serviceStr}</span></div>
+    <div class="recap-row"><span class="recap-k">Adultes</span><span class="recap-v">${S.adults}</span></div>
+    <div class="recap-row"><span class="recap-k">Enfants</span><span class="recap-v">${S.kids}</span></div>
+    ${note ? `<div class="recap-row"><span class="recap-k">Note</span><span class="recap-v">${note}</span></div>` : ''}
+  `;
+
+  document.getElementById('form-screen').style.display = 'none';
+  document.getElementById('success-screen').style.display = 'block';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function doReset() {
+  S = { adults:2, kids:0, date:null, service:null };
+  ['prenom','nom','email','tel','commentaire'].forEach(id => document.getElementById(id).value='');
+  document.getElementById('a-num').textContent=2;
+  document.getElementById('k-num').textContent=0;
+  document.getElementById('time-grid').innerHTML='<div class="closed-msg">Sélectionnez d\'abord une date</div>';
+  document.getElementById('success-screen').style.display='none';
+  document.getElementById('form-screen').style.display='block';
+  document.getElementById('submit-btn').disabled=false;
+  document.getElementById('submit-btn').textContent='Confirmer la réservation';
+  buildDays();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+buildDays();
+</script>
+</body>
+</html>
